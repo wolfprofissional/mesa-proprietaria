@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projeção da mesa proprietária</title>
-<meta name="description" content="Calculadora de projeção de lucro em mesas proprietárias: taxa de acerto, trades por mês e meta mensal geram o plano completo.">
+<meta name="description" content="Projeção de lucro em mesas proprietárias (FundingPips e FundedNext): você informa taxa de acerto, trades por mês, dólar e meta; a página simula a jornada completa e mostra o melhor plano, cenários e chance de bater a meta.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -15,14 +15,23 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-s
 h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.05;margin:0}
 h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:6px}
 .band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.alt{background:var(--soft)}
 .wrap{max-width:1240px;margin:0 auto}
-.lead{color:var(--mut);max-width:68ch;margin:0 0 22px}
+.lead{color:var(--mut);max-width:70ch;margin:0 0 22px}
 .num{font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto}
 .small{font-size:13px;color:var(--mut)}
+.neg{color:var(--neg)}.pos{color:var(--pos)}
 [hidden]{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:end;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:start}
+th{font-weight:600;color:var(--mut);font-size:13px}
+tr.sel td{background:var(--acc2)}
+td b{color:var(--acc)}
+button{font-family:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:9em;margin-inline-start:-9.5em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:10em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:9.5em;margin-inline-start:-10em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -35,23 +44,27 @@ header h1{font-size:clamp(34px,5vw,52px)}
 @media(max-width:760px){.ctl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 label{display:block;font-size:13px;color:var(--mut)}
 input{display:block;width:100%;margin-top:3px;font:600 18px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:46px}
-input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input:focus-visible,button:focus-visible,tr:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0}
-.chips button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button{font-weight:600;font-size:15px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .res{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,44px);margin-top:26px;align-items:start}
-@media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.res{grid-template-columns:minmax(0,1fr)}}
 .big{font-family:Spectral,Georgia,serif;font-size:clamp(44px,7vw,76px);line-height:1;color:var(--acc)}
+.range{font-size:17px;margin-top:8px}
 .res p{margin:8px 0 0;font-size:17px}
 .plan{border:1px solid var(--line);border-radius:14px;padding:16px}
-.plan h3{font:600 15px Inter,sans-serif;margin:0 0 10px}
+.plan h3{font:600 15px Inter,sans-serif;margin:0 0 2px}
+.plan .who{font-family:Spectral,Georgia,serif;font-size:24px;line-height:1.15;margin:0 0 8px}
 .plan ol{margin:0;padding-left:20px}.plan li{margin:7px 0}
+.plan .auto{margin-top:10px;font-size:14px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin:24px 0 0}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpis div{background:var(--bg);padding:12px 12px 12px 0}
 .kpis b{display:block;font:600 24px/1.1 Inter,sans-serif}
 .kpis span{font-size:13px;color:var(--mut)}
 .warn{margin-top:14px;padding:12px 14px;border-radius:10px;background:light-dark(#fdeaea,#3a1616);color:var(--neg)}
+#busy{font-size:13px;color:var(--mut);min-height:20px;margin-top:8px}
 </style>
 <header class="band">
  <div class="wrap">
@@ -60,225 +73,298 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-of
    <label>Taxa de acerto (%)<input id="wr" type="number" step="1" min="5" max="90" value="38" inputmode="decimal"></label>
    <label>Trades por mês<input id="tpm" type="number" step="1" min="1" max="200" value="20" inputmode="numeric"></label>
    <label>Dólar (R$)<input id="fx" type="number" step="0.01" min="0" value="5.40" inputmode="decimal"></label>
-   <label>Meta de saque por mês ($)<input id="goal" type="number" step="100" min="50" value="1000" inputmode="numeric"></label>
+   <label>Meta de saque por mês ($)<input id="goal" type="number" step="100" min="100" value="1000" inputmode="numeric"></label>
   </form>
   <div class="chips" id="chips"></div>
+  <div id="busy"></div>
   <div class="warn" id="warn" hidden></div>
   <div class="res" id="res">
    <section aria-live="polite">
-    <div class="small">Lucro líquido por mês, com a meta rodando</div>
+    <div class="small">Lucro líquido por mês no cenário mais provável, depois que o plano engrena</div>
     <div class="big num" id="netBig"></div>
+    <div class="range num" id="netRange"></div>
     <p id="netTxt"></p>
     <div class="kpis num" id="kpis"></div>
    </section>
    <aside class="plan">
-    <h3>Seu plano</h3>
+    <h3 id="planTag">Melhor plano para a sua meta</h3>
+    <div class="who" id="who"></div>
     <ol id="steps"></ol>
+    <button class="auto" id="auto" type="button" hidden>Voltar ao plano automático</button>
    </aside>
   </div>
  </div>
 </header>
 
 <style>
-#mes{background:var(--soft)}
-#chart{width:100%;height:300px;display:block}
-.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mut);margin:8px 0 0}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:end;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-th:first-child,td:first-child{text-align:start}
-th{font-weight:600;color:var(--mut);font-size:13px}
-tr.sel td{background:var(--acc2)}
-td b{color:var(--acc)}
-.neg{color:var(--neg)}.pos{color:var(--pos)}
+.charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:900px){.charts{grid-template-columns:minmax(0,1fr)}}
+.charts h3{font:600 16px Inter,sans-serif;margin:0 0 4px}
+svg.fan{width:100%;height:280px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin:6px 0 0}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
 </style>
-<section class="band" id="mes">
+<section class="band alt" id="cen">
  <div class="wrap">
-  <h2 id="mesTitle">Mês a mês</h2>
-  <p class="lead" id="mesLead"></p>
-  <svg id="chart" role="img" aria-label="Saques, custos e saldo acumulado nos próximos 12 meses"></svg>
-  <div class="legend"><span><i style="background:var(--acc)"></i>Saques</span><span><i style="background:var(--mut);opacity:.45"></i>Custo de testes</span><span><i style="background:var(--pos)"></i>Saldo acumulado</span></div>
-  <div class="scroll" style="margin-top:18px"><table class="stack num" id="t12"><thead><tr><th>Mês</th><th>Testes</th><th>Financiadas</th><th>Saques</th><th>Custo</th><th>Líquido</th><th>Líquido em R$</th><th>Acumulado</th></tr></thead><tbody></tbody></table></div>
+  <h2 id="cenTitle">Onde você pode chegar</h2>
+  <p class="lead">Cada simulação repete a jornada inteira por 24 meses: compra dos testes, aprovação, saques, contas que quebram e reposição. Como você faz os mesmos trades em todas as contas, elas ganham e perdem juntas, e isso entra na conta. A faixa mostra 8 em cada 10 resultados; a linha é o resultado do meio.</p>
+  <div class="charts">
+   <div><h3>Lucro líquido de cada mês</h3><svg class="fan" id="fan1" role="img" aria-label="Faixa de lucro líquido mensal por 24 meses"></svg>
+    <div class="legend"><span><i style="background:var(--acc);opacity:.18"></i>8 em cada 10 resultados</span><span><i style="background:var(--acc)"></i>Mais provável</span><span><i style="background:var(--pos)"></i>Sua meta</span></div></div>
+   <div><h3>Dinheiro acumulado (saques − testes + reembolsos)</h3><svg class="fan" id="fan2" role="img" aria-label="Faixa de resultado acumulado por 24 meses"></svg>
+    <div class="legend"><span><i style="background:var(--acc);opacity:.18"></i>8 em cada 10 resultados</span><span><i style="background:var(--acc)"></i>Mais provável</span></div></div>
+  </div>
  </div>
 </section>
 
-<section class="band" id="metas">
+<section class="band" id="mes">
+ <div class="wrap">
+  <h2>Mês a mês, no cenário mais provável</h2>
+  <p class="lead" id="mesLead"></p>
+  <div class="scroll"><table class="stack num" id="t24"><thead><tr><th>Mês</th><th>Testes comprados</th><th>Financiadas</th><th>Saques</th><th>Testes ($)</th><th>Reembolsos</th><th>Líquido</th><th>Líquido em R$</th><th>Acumulado</th><th>Chance de bater a meta</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</section>
+
+<section class="band alt" id="metas">
  <div class="wrap">
   <h2>Cada meta, com o melhor plano</h2>
-  <p class="lead">Para cada meta, a calculadora escolhe o tamanho de conta que exige menos investimento, mantendo pelo menos 2 contas financiadas para não depender de uma só. Clique numa linha para ver o plano dela.</p>
-  <div class="scroll"><table class="stack num" id="tm"><thead><tr><th>Meta/mês</th><th>Conta</th><th>Financiadas</th><th>Testes</th><th>Investimento</th><th>Líquido/mês</th><th>Líquido em R$</th><th>Primeiro saque</th></tr></thead><tbody></tbody></table></div>
+  <p class="lead">Para cada meta, a calculadora testa todas as mesas e tamanhos de conta e escolhe o plano que deixa mais dinheiro no bolso no primeiro ano, sempre com pelo menos 2 contas financiadas. Clique numa linha para ver o plano dela.</p>
+  <div class="scroll"><table class="stack num" id="tm"><thead><tr><th>Meta/mês</th><th>Plano</th><th>Testes</th><th>Investimento</th><th>Líquido/mês</th><th>Em R$</th><th>Chance até o mês 12</th><th>Resultado no ano 1</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</section>
+
+<section class="band" id="comp">
+ <div class="wrap">
+  <h2>Todas as mesas e contas para a sua meta</h2>
+  <p class="lead" id="compLead"></p>
+  <div class="scroll"><table class="stack num" id="tc"><thead><tr><th>Mesa e modelo</th><th>Conta</th><th>Preço</th><th>Passam</th><th>Financiadas</th><th>Testes</th><th>Investimento</th><th>Líquido/mês</th><th>Ano 1</th></tr></thead><tbody></tbody></table></div>
  </div>
 </section>
 
 <style>
-#tam{background:var(--soft)}
-.bars .row{display:grid;grid-template-columns:4.5em minmax(0,1fr) 9em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.firms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:1000px){.firms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.firms{grid-template-columns:minmax(0,1fr)}}
+.firm{background:var(--bg);border-radius:14px;padding:16px}
+.firm h3{font:600 17px Inter,sans-serif;margin:0}
+.firm .sub{color:var(--mut);font-size:14px;margin-bottom:10px}
+.firm dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:14px}
+.firm dt{color:var(--mut)}.firm dd{margin:0;text-align:end;font-weight:600}
+.firm .pass{margin-top:12px;font-size:14px}
+.firm .pass b{font-size:22px;color:var(--acc)}
+.bars .row{display:grid;grid-template-columns:4.5em minmax(0,1fr) 10em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
 .bars .bar{height:26px;background:var(--acc2);border-radius:6px;overflow:hidden}
 .bars .bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
 .bars .row span:last-child{text-align:end;font-weight:600}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
-@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
-h3.sub{font:600 16px Inter,sans-serif;margin:0 0 4px}
 </style>
-<section class="band" id="tam">
- <div class="wrap two">
-  <div>
-   <h2>Tamanho de conta</h2>
-   <p class="lead" id="tamLead"></p>
-   <div class="scroll"><table class="stack num" id="ts"><thead><tr><th>Conta</th><th>Financiadas</th><th>Testes</th><th>Investimento</th><th>Líquido/mês</th></tr></thead><tbody></tbody></table></div>
-  </div>
-  <div>
-   <h2>Quanto pesa cada ponto de acerto</h2>
-   <p class="lead">Saque médio por mês de uma conta financiada de $5.000, com os seus trades por mês.</p>
-   <div class="bars num" id="sens"></div>
-  </div>
+<section class="band alt" id="mesas">
+ <div class="wrap">
+  <h2>As regras de cada mesa</h2>
+  <p class="lead">Preços de tabela em dezembro de 2026, sem cupom. Com cupom os testes saem mais baratos, então a projeção fica do lado conservador. Confira antes de comprar: as mesas mudam regras e preços com frequência.</p>
+  <div class="firms num" id="firms"></div>
+ </div>
+</section>
+
+<section class="band" id="sens">
+ <div class="wrap">
+  <h2>Quanto vale cada ponto de acerto</h2>
+  <p class="lead" id="sensLead"></p>
+  <div class="bars num" id="sbars"></div>
  </div>
 </section>
 
 <style>
-#como ul{margin:0;padding-left:20px;max-width:78ch}
-#como li{margin:6px 0}
-.prem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin:0 0 24px}
-@media(max-width:760px){.prem{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.prem div{background:var(--bg);padding:10px 10px 10px 0}
-.prem b{display:block;font-weight:600}
-.prem span{font-size:13px;color:var(--mut)}
+#como ul{margin:0;padding-left:20px;max-width:80ch}
+#como li{margin:7px 0}
 footer{padding:20px max(5vw,16px);border-top:1px solid var(--line)}
+footer a{color:var(--acc)}
 </style>
-<section class="band" id="como">
+<section class="band alt" id="como">
  <div class="wrap">
-  <h2>O que já está calculado</h2>
-  <p class="lead">Regras do FundingPips 2 Step Pro e do seu operacional. Elas entram sozinhas na conta.</p>
-  <div class="prem" id="prem"></div>
+  <h2>Como a conta é feita</h2>
   <ul>
-   <li>Cada cenário roda em 10.000 simulações. Cada trade ganha 2,5R ou perde 1,05R (o 0,05 é o deslize de stop que aparece no seu diário), até bater a meta da fase ou a perda máxima.</li>
-   <li>Sua taxa de acerto real não é exata: com poucos trades, 38% pode ser 32% ou 44%. Por isso cada simulação sorteia uma taxa perto da sua (±6 pontos), e a aprovação fica mais pé no chão.</li>
-   <li>Na conta financiada, o lucro de cada mês é sacado (a perda máxima é fixa, então sacar não tira margem). Entram a chance de quebrar no mês e a reposição dessas contas com testes novos.</li>
-   <li>Ficam de fora: limite diário, regras de consistência, trades fora do plano e impostos. É uma média, não uma promessa. Uma sequência ruim acontece, então trate o investimento como teto.</li>
+   <li><b>Seu operacional:</b> risco de 0,5% por trade, alvo de 2,5R e perda de 1,05R por stop (o 0,05 é o deslize de stop que aparece no seu diário).</li>
+   <li><b>Taxa de acerto incerta:</b> com poucos trades, 38% pode ser 32% ou 44%. Cada simulação sorteia uma taxa perto da sua (±6 pontos), o que deixa a projeção mais pé no chão.</li>
+   <li><b>Plano automático:</b> para cada mesa e tamanho de conta, a calculadora estima quantas contas financiadas pagam a meta, quantos testes comprar (contando os que não passam) e quanto sobra no primeiro ano. Fica com o melhor, sempre com pelo menos 2 contas.</li>
+   <li><b>Jornada simulada:</b> 2.000 repetições de 24 meses. No mês 1 entram os testes do plano. Depois, quando faltam contas, entram testes novos para repor as que quebraram (no máximo o lote inicial por mês). Os saques são mensais e zeram o lucro da conta, já que a perda máxima é fixa. Reembolsos entram no 1º saque (FundedNext 2-Step) ou no 3º (1-Step e Lite).</li>
+   <li><b>Fica de fora:</b> limite diário (com 0,5% de risco seriam 6 ou mais stops no mesmo dia), regra de consistência, taxa de até 3,5% do meio de pagamento, bônus de 15% do lucro do desafio, plano de escala, trades fora do plano e impostos.</li>
+   <li><b>Não é promessa.</b> A faixa mostra 8 em cada 10 resultados, e os outros 2 podem ser piores. Trate o investimento do plano como teto.</li>
   </ul>
  </div>
 </section>
-<footer class="small">Feito para planejamento pessoal. Não é recomendação de investimento.</footer>
+<footer class="small">Planejamento pessoal, não recomendação de investimento. Fontes dos preços e regras: <a href="https://bestprops.com/fundednext-pricing-and-fees/">BestProps (FundedNext)</a>, <a href="https://fundednext.com/usa/cfds/stellar-1-step">FundedNext Stellar 1-Step</a>, <a href="https://propfirmapp.com/?p=2436">PropFirmApp (FundingPips 2 Step Pro)</a>.</footer>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const RR=2.5,LOSS=1.05,RISK=.005,TGT=.06,DD=.06,SPLIT=.8,SD=.06,N=10000;
-const SIZES=[[5000,29],[10000,55],[25000,109],[50000,219],[100000,399],[200000,798]];
+const RR=2.5,LOSS=1.05,RISK=.005,SD=.06,MONTHS=24;
+const MODELS=[
+ {id:'fp2',firm:'FundingPips',name:'2 Step Pro',ph:[6,6],dd:6,daily:3,split:.8,refund:0,min:[2,2],pay:'Semanal',first:'Após o 1º ciclo',sizes:[[5e3,29],[1e4,55],[25e3,109],[5e4,219],[1e5,399],[2e5,798]]},
+ {id:'fn2',firm:'FundedNext',name:'Stellar 2-Step',ph:[8,5],dd:10,daily:5,split:.8,refund:1,min:[5,5],pay:'A cada 14 dias',first:'Após 21 dias',sizes:[[6e3,59.99],[15e3,119.99],[25e3,199.99],[5e4,299.99],[1e5,549.99],[2e5,1099.99]]},
+ {id:'fn1',firm:'FundedNext',name:'Stellar 1-Step',ph:[10],dd:6,daily:3,split:.8,refund:3,min:[2],pay:'A cada 5 dias úteis',first:'Após 5 dias úteis',sizes:[[6e3,65.99],[15e3,129.99],[25e3,219.99],[5e4,329.99],[1e5,569.99],[2e5,1099.99]]},
+ {id:'fnl',firm:'FundedNext',name:'Stellar Lite',ph:[8,4],dd:8,daily:4,split:.8,refund:3,min:[5,5],pay:'A cada 14 dias',first:'Após 21 dias',sizes:[[5e3,32.99],[1e4,59.99],[25e3,139.99],[5e4,229.99],[1e5,399.99],[2e5,798.99]]}
+];
 const GOALS=[500,1000,2000,3000,4000,5000];
-const T=TGT/RISK,D=DD/RISK;
 const usd=v=>{const r=Math.round(v);return(r<0?'−$':'$')+Math.abs(r).toLocaleString('pt-BR')};
 const brl=v=>{const r=Math.round(v);return(r<0?'−R$ ':'R$ ')+Math.abs(r).toLocaleString('pt-BR')};
 const pct=v=>Math.round(v*100)+'%';
 const k=v=>'$'+(v/1000)+'k';
-const plural=(n,a,b)=>n===1?a:b;
+const dec=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const pl=(n,a,b)=>n===1?a:b;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 try{const s=JSON.parse(localStorage.getItem('mesaProj')||'null');if(s)['wr','tpm','fx','goal'].forEach(id=>{if(s[id])$(id).value=s[id]})}catch(e){}
 
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
-const draw_p=p0=>Math.min(.9,Math.max(.05,p0+SD*gauss()));
+const drawP=p0=>Math.min(.9,Math.max(.05,p0+SD*gauss()));
+
+/* Uma conta sozinha, em unidades de R: aprovação, trades até passar, quebra e saque mensal na financiada */
 const cache={};
-function sim(p0,tpm){
- const key=p0+'|'+tpm;if(cache[key])return cache[key];
- let p1=0,p2=0,tr=0,alive=0,blown=0,paid=0,neg=0;
+function single(M,p0,tpm,N=6000){
+ const key=M.id+'|'+p0+'|'+tpm;if(cache[key])return cache[key];
+ const D=M.dd/100/RISK,T=M.ph.map(x=>x/100/RISK);
+ let pass=0,tr=0,alive=0,blown=0,paid=0,neg=0,p1=0;
  for(let i=0;i<N;i++){
-  let p=draw_p(p0),ok=true,n=0;
-  for(let ph=0;ph<2&&ok;ph++){let b=0;for(;;){n++;b+=Math.random()<p?RR:-LOSS;if(b>=T)break;if(b<=-D){ok=false;break}}if(ok)ph?p2++:p1++}
-  if(ok)tr+=n;
-  p=draw_p(p0);let b=0;
+  let p=drawP(p0),ok=true,n=0;
+  for(let ph=0;ph<T.length&&ok;ph++){let b=0,c=0;for(;;){n++;c++;b+=Math.random()<p?RR:-LOSS;if(b<=-D){ok=false;break}if(b>=T[ph]&&c>=M.min[ph])break;if(c>3000){ok=false;break}}if(ok&&ph===0)p1++}
+  if(ok){pass++;tr+=n}
+  p=drawP(p0);let b=0;
   for(let m=0;m<12;m++){alive++;let dead=false;for(let j=0;j<tpm;j++){b+=Math.random()<p?RR:-LOSS;if(b<=-D){dead=true;break}}if(dead){blown++;break}if(b>0){paid+=b;b=0}else neg++}
  }
- return cache[key]={p1:p1/N,pp:p2/N,t:p2?tr/p2:Infinity,blow:blown/alive,payR:paid/alive,neg:neg/alive};
+ return cache[key]={p1:p1/N,pp:pass/N,t:pass?tr/pass:Infinity,blow:blown/alive,payR:paid/alive,neg:neg/alive};
 }
 
-function plan(G,s,tpm,size,price){
- const payAcc=s.payR*RISK*size*SPLIT;
- const need=payAcc>0?Math.ceil(G/payAcc):Infinity;
- const tests=Math.ceil(need/Math.max(s.pp,.01));
+/* Plano para uma meta, numa mesa e tamanho, com linha do tempo esperada de 12 meses */
+function plan(G,M,size,price,s,tpm){
+ const payAcc=s.payR*RISK*size*M.split;
+ const need=payAcc>0?Math.max(1,Math.ceil(G/payAcc)):Infinity;
+ const pp=Math.max(s.pp,.01),tests=Math.ceil(need/pp);
  const L=Math.max(1,Math.ceil(s.t/tpm));
- const repTests=need*s.blow/Math.max(s.pp,.01);
- const gross=need*payAcc,repCost=repTests*price;
- return{G,size,price,payAcc,need,tests,inv:tests*price,L,repTests,gross,repCost,net:gross-repCost};
+ const rep=need*s.blow/pp;
+ let F=0,cum=0;const arr=new Array(40).fill(0);arr[L]+=tests*s.pp;
+ for(let m=1;m<=12;m++){F+=arr[m];const buy=m===1?tests:(F>0?F*s.blow/pp:0);if(m>1&&buy>0)arr[Math.min(39,m+L-1)]+=buy*s.pp;
+  const refund=M.refund&&m===L+M.refund-1?tests*s.pp*price:0;cum+=F*payAcc-buy*price+refund;F*=1-s.blow}
+ return{G,M,size,price,s,payAcc,need,tests,inv:tests*price,L,rep,gross:need*payAcc,net:need*payAcc-rep*price,y1:cum};
 }
-function best(G,s,tpm){
- const all=SIZES.map(([z,pr])=>plan(G,s,tpm,z,pr));
- const okk=all.filter(x=>x.need>=2&&isFinite(x.need));
- const pick=(okk.length?okk:all).reduce((a,b)=>b.inv<a.inv||(b.inv===a.inv&&b.need>a.need)?b:a);
- return{pick,all};
-}
-function months(P,s){
- const rows=[],arr=new Array(40).fill(0);let F=0,cum=0;
- arr[1+P.L]+=P.tests*s.pp;
- for(let m=1;m<=12;m++){
-  F+=arr[m];
-  const buy=m===1?P.tests:(F>0?F*s.blow/Math.max(s.pp,.01):0);
-  if(m>1&&buy>0)arr[m+P.L]+=buy*s.pp;
-  const pay=F*P.payAcc,cost=buy*P.price;cum+=pay-cost;
-  rows.push({m,buy,F,pay,cost,net:pay-cost,cum});
-  F*=1-s.blow;
+function allPlans(G,wr,tpm){const out=[];for(const M of MODELS){const s=single(M,wr,tpm);if(s.pp<.02||!isFinite(s.t))continue;for(const[z,pr]of M.sizes)out.push(plan(G,M,z,pr,s,tpm))}return out}
+function bestOf(list){const ok=list.filter(x=>x.need>=2&&isFinite(x.need));return(ok.length?ok:list).reduce((a,b)=>b.y1>a.y1?b:a)}
+
+/* Jornada completa com trades em comum entre todas as contas */
+function journey(P,tpm,wr,N,goal){
+ const M=P.M,D=M.dd/100/RISK,T=M.ph.map(x=>x/100/RISK),R=RISK*P.size,nph=T.length;
+ const pay=[],net=[],cum=[],fund=[],buyA=[],cost=[],ref=[];
+ for(let m=0;m<MONTHS;m++){pay.push(new Float64Array(N));net.push(new Float64Array(N));cum.push(new Float64Array(N));fund.push(new Float64Array(N));buyA.push(new Float64Array(N));cost.push(new Float64Array(N));ref.push(new Float64Array(N))}
+ const firstHit=[];let lostAll=0;
+ for(let i=0;i<N;i++){
+  const p=drawP(wr);let acc=[],c=0,hit=-1;
+  for(let m=0;m<MONTHS;m++){
+   let funded=0,inTest=0;for(const a of acc){if(a.ph>=nph)funded++;else inTest++}
+   let buy=m===0?P.tests:Math.max(0,Math.min(P.tests,Math.ceil((P.need-funded-inTest*P.s.pp)/Math.max(P.s.pp,.01))));
+   for(let j=0;j<buy;j++)acc.push({ph:0,b:0,n:0,pays:0,dead:false});
+   for(let j=0;j<tpm;j++){
+    const o=Math.random()<p?RR:-LOSS;
+    for(const a of acc){if(a.dead)continue;a.b+=o;a.n++;
+     if(a.b<=-D){a.dead=true;continue}
+     if(a.ph<nph&&a.b>=T[a.ph]&&a.n>=M.min[a.ph]){a.ph++;a.b=0;a.n=0}}
+   }
+   let pm=0,rf=0,fa=0;
+   for(const a of acc){if(a.dead||a.ph<nph)continue;fa++;if(a.b>0){pm+=a.b*R*M.split;a.b=0;a.pays++;if(M.refund&&a.pays===M.refund)rf+=P.price}}
+   acc=acc.filter(a=>!a.dead);
+   const cs=buy*P.price,nt=pm+rf-cs;c+=nt;
+   pay[m][i]=pm;net[m][i]=nt;cum[m][i]=c;fund[m][i]=fa;buyA[m][i]=buy;cost[m][i]=cs;ref[m][i]=rf;
+   if(hit<0&&pm>=goal)hit=m+1;
+  }
+  firstHit.push(hit<0?99:hit);if(cum[11][i]<0)lostAll++;
  }
- return rows;
+ const q=(arr,f)=>{const s=Float64Array.from(arr).sort();return s[Math.min(s.length-1,Math.floor(f*s.length))]};
+ const band=a=>({lo:a.map(x=>q(x,.1)),md:a.map(x=>q(x,.5)),hi:a.map(x=>q(x,.9))});
+ const hitBy=m=>firstHit.filter(h=>h<=m).length/N;
+ const mean=a=>a.map(x=>x.reduce((s,v)=>s+v,0)/N);
+ const hitM=pay.map(x=>x.filter(v=>v>=goal).length/N);
+ const fh=firstHit.slice().sort((a,b)=>a-b);
+ const st=Array.from({length:N},(_,i)=>(net[9][i]+net[10][i]+net[11][i])/3);
+ return{st:{lo:q(st,.1),md:q(st,.5),hi:q(st,.9)},pay:band(pay),net:band(net),cum:band(cum),fund:mean(fund),buy:mean(buyA),cost:mean(cost),ref:mean(ref),hitBy,hitM,medHit:fh[Math.floor(N/2)],lose12:lostAll/N};
 }
 
-let goal,last=null,tm=null;
+let sel=null,last=null,timer=null;
 function render(){
  const wr=+$('wr').value/100,tpm=Math.max(1,Math.round(+$('tpm').value)),fx=+$('fx').value||0;
- goal=Math.max(50,+$('goal').value||0);
+ const goal=Math.max(100,+$('goal').value||0);
  try{localStorage.setItem('mesaProj',JSON.stringify({wr:$('wr').value,tpm:$('tpm').value,fx:$('fx').value,goal:$('goal').value}))}catch(e){}
  $('chips').innerHTML=GOALS.map(g=>`<button type="button" data-g="${g}" aria-pressed="${g===goal}">${usd(g)}</button>`).join('');
- const ev=wr*RR-(1-wr)*LOSS,s=sim(wr,tpm);
- const bad=ev<=0||s.pp<.02||!isFinite(s.t);
+ const ev=wr*RR-(1-wr)*LOSS,plans=allPlans(goal,wr,tpm);
+ const bad=ev<=0||!plans.length;
  $('warn').hidden=!bad;
- $('warn').textContent=`Com ${pct(wr)} de acerto e alvo de 2,5R, cada trade perde ${(-ev).toFixed(2).replace('.',',')}R em média. Nenhuma quantidade de testes fecha essa conta: o ponto de equilíbrio é acima de ${Math.ceil(100*LOSS/(RR+LOSS))}% de acerto.`;
- ['res','mes','metas','tam'].forEach(id=>$(id).style.opacity=bad?.35:1);
- if(bad){$('netBig').textContent='Não fecha';return}
- const {pick:P,all}=best(goal,s,tpm);
- $('netBig').textContent=usd(P.net)+' · '+brl(P.net*fx);
- $('netTxt').innerHTML=`Sacando ${usd(P.gross)} por mês com ${P.need} ${plural(P.need,'conta financiada','contas financiadas')} de ${k(P.size)}, menos ${usd(P.repCost)} para repor as contas que quebram. A meta começa a pagar no <b>mês ${P.L+1}</b>.`;
- const kp=[[pct(s.pp),'dos testes passam nas 2 fases'],[usd(P.payAcc),`saque médio por conta de ${k(P.size)}`],[pct(s.blow),'chance de uma financiada quebrar no mês'],[pct(s.neg),'dos meses sem saque numa conta']];
+ $('warn').textContent=`Com ${pct(wr)} de acerto e alvo de 2,5R, cada trade perde ${(-ev).toFixed(2).replace('.',',')}R em média. Nenhuma quantidade de testes fecha essa conta: o equilíbrio fica acima de ${Math.ceil(100*LOSS/(RR+LOSS))}% de acerto.`;
+ ['res','cen','mes','metas','comp','sens'].forEach(id=>$(id).style.opacity=bad?.3:1);
+ if(bad){$('netBig').textContent='Não fecha';$('busy').textContent='';return}
+ const auto=bestOf(plans);
+ let P=auto;if(sel){const f=plans.find(x=>x.M.id===sel.id&&x.size===sel.size);if(f)P=f;else sel=null}
+ $('auto').hidden=!sel;$('planTag').textContent=sel?'Plano escolhido por você':'Melhor plano para a sua meta';
+ const J=journey(P,tpm,wr,2000,goal);
+ const steady=J.st.md,lo=J.st.lo,hi=J.st.hi;
+ $('netBig').textContent=usd(steady)+' · '+brl(steady*fx);
+ $('netRange').innerHTML=`Entre <b>${usd(lo)}</b> e <b>${usd(hi)}</b> por mês em 8 de cada 10 simulações (média dos meses 10 a 12). Mesmo no cenário bom há meses sem saque: a conta fecha o mês no negativo e o lucro só volta no seguinte.`;
+ const y1=J.cum.md[11],y2=J.cum.md[23];
+ $('netTxt').innerHTML=`No primeiro ano sobram uns <b>${usd(y1)}</b> (${brl(y1*fx)}) e, em dois anos, <b>${usd(y2)}</b> (${brl(y2*fx)}), já descontados todos os testes.`;
+ const kp=[[pct(J.hitBy(12)),`chance de sacar ${usd(goal)} num mês até o mês 12`],[J.medHit<99?'mês '+J.medHit:'—','em que a meta costuma ser batida pela 1ª vez'],[pct(J.lose12),'chance de terminar o ano 1 no prejuízo'],[pct(P.s.pp),`dos testes passam (${esc(P.M.firm)} ${esc(P.M.name)})`]];
  $('kpis').innerHTML=kp.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
- const rows=months(P,s);last=rows;
- const be=rows.find(r=>r.cum>0);
+ const be=J.cum.md.findIndex(v=>v>0);
+ $('who').textContent=`${P.M.firm} ${P.M.name}, conta de ${k(P.size)}`;
  $('steps').innerHTML=[
-  `Compre <b>${P.tests} ${plural(P.tests,'teste','testes')} de ${k(P.size)}</b> agora: ${usd(P.inv)} (${brl(P.inv*fx)}).`,
-  `Opere ${tpm} trades por mês. As duas fases levam uns ${Math.round(s.t)} trades, ou seja, <b>${P.L} ${plural(P.L,'mês','meses')}</b>.`,
-  `Espere ${P.need} ${plural(P.need,'conta financiada','contas financiadas')} (${pct(s.pp)} dos testes passam).`,
-  `Saque toda semana. Cada conta rende uns ${usd(P.payAcc)} por mês.`,
-  `Reponha as contas que quebrarem: uns ${(P.repTests).toLocaleString('pt-BR',{maximumFractionDigits:1})} ${plural(Math.round(P.repTests),'teste','testes')} por mês, ${usd(P.repCost)}.`,
-  be?`O investimento volta no <b>mês ${be.m}</b>.`:`O investimento não volta em 12 meses com esse plano.`
+  `Compre <b>${P.tests} ${pl(P.tests,'teste','testes')}</b> a ${usd(P.price)}: <b>${usd(P.inv)}</b> (${brl(P.inv*fx)}).`,
+  `Passar ${P.M.ph.length===1?'a fase (meta de '+P.M.ph[0]+'%)':'as 2 fases ('+P.M.ph.join('% + ')+'%)'} leva uns ${Math.round(P.s.t)} trades, ou seja, <b>${P.L} ${pl(P.L,'mês','meses')}</b>. ${pct(P.s.pp)} dos testes passam.`,
+  `O alvo é ter <b>${P.need} ${pl(P.need,'conta financiada','contas financiadas')}</b>. Cada uma saca uns ${usd(P.payAcc)} por mês (${P.M.pay.toLowerCase()}).`,
+  P.M.refund?`A FundedNext devolve o preço do teste no ${P.M.refund}º saque de cada conta.`:`A FundingPips não devolve o preço do teste neste modelo.`,
+  `Quando uma conta quebrar, compre outro teste. Isso dá uns ${dec(P.rep)} ${pl(Math.round(P.rep),'teste','testes')} por mês em média.`,
+  be>=0?`No cenário mais provável, o investimento volta no <b>mês ${be+1}</b>.`:`No cenário mais provável, o investimento não volta em 24 meses.`
  ].map(x=>`<li>${x}</li>`).join('');
- $('mesTitle').textContent=be?`O dinheiro investido volta no mês ${be.m}`:'O investimento não volta em 12 meses';
- $('mesLead').textContent=`Plano para ${usd(goal)} por mês: ${P.tests} ${plural(P.tests,'teste','testes')} de ${k(P.size)} no mês 1 e reposição das contas que quebram. Os números são médias, então aparecem frações de conta.`;
- $('t12').tBodies[0].innerHTML=rows.map(r=>`<tr><td>Mês ${r.m}</td><td>${r.buy.toLocaleString('pt-BR',{maximumFractionDigits:1})}</td><td>${r.F.toLocaleString('pt-BR',{maximumFractionDigits:1})}</td><td>${usd(r.pay)}</td><td>${usd(r.cost)}</td><td class="${r.net<0?'neg':''}">${usd(r.net)}</td><td class="${r.net<0?'neg':''}">${brl(r.net*fx)}</td><td class="${r.cum<0?'neg':'pos'}">${usd(r.cum)}</td></tr>`).join('');
- drawChart();
- $('tm').tBodies[0].innerHTML=GOALS.concat(GOALS.includes(goal)?[]:[goal]).sort((a,b)=>a-b).map(G=>{const x=best(G,s,tpm).pick;return`<tr data-g="${G}" class="${G===goal?'sel':''}" style="cursor:pointer"><td><b>${usd(G)}</b></td><td>${k(x.size)}</td><td>${x.need}</td><td>${x.tests}</td><td>${usd(x.inv)}</td><td>${usd(x.net)}</td><td>${brl(x.net*fx)}</td><td>mês ${x.L+1}</td></tr>`}).join('');
- $('tamLead').textContent=`Todas as opções para ${usd(goal)} por mês. A marcada é a escolhida: menor investimento com pelo menos 2 contas.`;
- $('ts').tBodies[0].innerHTML=all.map(x=>`<tr class="${x===P?'sel':''}"><td><b>${k(x.size)}</b> · ${usd(x.price)}</td><td>${x.need}</td><td>${x.tests}</td><td>${usd(x.inv)}</td><td>${usd(x.net)}</td></tr>`).join('');
- const sv=[30,33,35,38,40,42,45].map(w=>({w,v:sim(w/100,tpm).payR*RISK*5000*SPLIT}));
+ $('cenTitle').textContent=`Com ${pct(wr)} de acerto, o mais provável é sacar ${usd(J.pay.md[11])} no mês 12`;
+ last={J,goal};drawAll();
+ $('mesLead').textContent=`Plano: ${P.M.firm} ${P.M.name} de ${k(P.size)}, buscando ${usd(goal)} por mês. Os valores são o resultado do meio das 2.000 simulações; testes e contas são médias, então aparecem frações.`;
+ $('t24').tBodies[0].innerHTML=Array.from({length:MONTHS},(_,m)=>`<tr><td>Mês ${m+1}</td><td>${dec(J.buy[m])}</td><td>${dec(J.fund[m])}</td><td>${usd(J.pay.md[m])}</td><td>${usd(J.cost[m])}</td><td>${usd(J.ref[m])}</td><td class="${J.net.md[m]<0?'neg':''}">${usd(J.net.md[m])}</td><td class="${J.net.md[m]<0?'neg':''}">${brl(J.net.md[m]*fx)}</td><td class="${J.cum.md[m]<0?'neg':'pos'}">${usd(J.cum.md[m])}</td><td>${pct(J.hitM[m])}</td></tr>`).join('');
+ $('compLead').textContent=`Para ${usd(goal)} por mês, do menor ao maior investimento. A linha marcada é o plano em uso; clique em outra para simular com ela. Contas grandes rendem mais por dólar, mas com 1 conta só tudo depende de um único stop, e o saque passa muito da meta.`;
+ const rows=plans.slice().sort((a,b)=>a.inv-b.inv||b.y1-a.y1);
+ $('tc').tBodies[0].innerHTML=rows.map(x=>`<tr tabindex="0" data-id="${x.M.id}" data-z="${x.size}" class="${x===P?'sel':''}" style="cursor:pointer"><td><b>${esc(x.M.firm)}</b> ${esc(x.M.name)}</td><td>${k(x.size)}</td><td>${usd(x.price)}</td><td>${pct(x.s.pp)}</td><td>${x.need}</td><td>${x.tests}</td><td>${usd(x.inv)}</td><td>${usd(x.net)}</td><td class="${x.y1<0?'neg':''}">${usd(x.y1)}</td></tr>`).join('');
+ const gl=GOALS.concat(GOALS.includes(goal)?[]:[goal]).sort((a,b)=>a-b);
+ $('tm').tBodies[0].innerHTML=gl.map(G=>{const b=G===goal?P:bestOf(allPlans(G,wr,tpm));const j=G===goal?J:journey(b,tpm,wr,500,G);return`<tr tabindex="0" data-g="${G}" class="${G===goal?'sel':''}" style="cursor:pointer"><td><b>${usd(G)}</b></td><td>${esc(b.M.firm)} ${esc(b.M.name)} ${k(b.size)}</td><td>${b.tests}</td><td>${usd(b.inv)}</td><td>${usd(j.st.md)}</td><td>${brl(j.st.md*fx)}</td><td>${pct(j.hitBy(12))}</td><td class="${j.cum.md[11]<0?'neg':''}">${usd(j.cum.md[11])}</td></tr>`}).join('');
+ $('firms').innerHTML=MODELS.map(M=>{const s=single(M,wr,tpm);return`<div class="firm"><h3>${esc(M.firm)}</h3><div class="sub">${esc(M.name)}</div><dl><dt>Meta</dt><dd>${M.ph.join('% + ')}%</dd><dt>Perda diária</dt><dd>${M.daily}%</dd><dt>Perda máxima</dt><dd>${M.dd}% fixa</dd><dt>Dias mínimos</dt><dd>${M.min.join(' + ')}</dd><dt>Sua parte</dt><dd>${M.split*100}%</dd><dt>1º saque</dt><dd>${esc(M.first)}</dd><dt>Saques</dt><dd>${esc(M.pay)}</dd><dt>Reembolso</dt><dd>${M.refund?'no '+M.refund+'º saque':'não'}</dd><dt>Contas</dt><dd>${k(M.sizes[0][0])} a ${k(M.sizes[5][0])}</dd><dt>Preços</dt><dd>${usd(M.sizes[0][1])} a ${usd(M.sizes[5][1])}</dd></dl><div class="pass">Com a sua taxa, <b>${pct(s.pp)}</b> passam em uns ${isFinite(s.t)?Math.round(s.t):'—'} trades</div></div>`}).join('');
+ const sv=[30,33,35,38,40,42,45,50].map(w=>{const s=single(P.M,w/100,tpm);return{w,v:s.payR*RISK*P.size*P.M.split,pp:s.pp}});
  const mx=Math.max(...sv.map(x=>x.v),1);
- $('sens').innerHTML=sv.map(x=>`<div class="row"><span${Math.abs(x.w-wr*100)<1.5?' style="font-weight:700;color:var(--acc)"':''}>${x.w}%</span><div class="bar"><i style="width:${Math.max(0,100*x.v/mx)}%"></i></div><span>${usd(x.v)} · ${brl(x.v*fx)}</span></div>`).join('');
- $('prem').innerHTML=[['2,5R','alvo de cada trade'],['0,5%','risco por trade'],['6% + 6%','metas das fases 1 e 2'],['6% fixa','perda máxima'],['80%','sua parte do lucro'],['Semanal','frequência de saque'],['$29 a $798','preço dos testes, $5k a $200k'],['1,05R','perda com deslize de stop']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ $('sensLead').textContent=`Saque médio por mês de uma conta ${P.M.firm} ${P.M.name} de ${k(P.size)} e a chance de passar no teste, com ${tpm} trades por mês.`;
+ $('sbars').innerHTML=sv.map(x=>`<div class="row"><span${Math.abs(x.w-wr*100)<1.5?' style="font-weight:700;color:var(--acc)"':''}>${x.w}%</span><div class="bar"><i style="width:${Math.max(0,100*x.v/mx)}%"></i></div><span>${usd(x.v)} · passam ${pct(x.pp)}</span></div>`).join('');
+ $('busy').textContent='';
 }
 
-function drawChart(){
- const svg=$('chart');if(!last)return;
- const W=svg.clientWidth||600,H=300,pl=58,pr=10,pt=12,pb=28,rows=last;
- const vals=rows.flatMap(r=>[r.pay,r.cost,r.cum]);const mx=Math.max(1,...vals),mn=Math.min(0,...vals);
- const y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb),bw=(W-pl-pr)/12;
- const nice=n=>{const e=10**Math.floor(Math.log10(n||1));const f=n/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e};
+function fan(svg,b,goalLine){
+ const W=svg.clientWidth||600,H=280,pl=62,pr=10,pt=12,pb=28,n=b.md.length;
+ const all=[...b.lo,...b.hi,...b.md,0].concat(goalLine?[goalLine]:[]);const mx=Math.max(1,...all),mn=Math.min(0,...all);
+ const x=i=>pl+i*(W-pl-pr)/(n-1),y=v=>pt+(mx-v)/(mx-mn)*(H-pt-pb);
+ const nice=v=>{const e=10**Math.floor(Math.log10(v||1)),f=v/e;return(f<=1?1:f<=2?2:f<=5?5:10)*e};
  const st=nice((mx-mn)/4),ticks=[];for(let v=Math.ceil(mn/st)*st;v<=mx+1e-9;v+=st)ticks.push(v);
  let s=ticks.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${usd(v)}</text>`).join('');
- s+=rows.map((r,i)=>{const x=pl+i*bw,w=bw*.36;return`<rect x="${x+bw*.12}" y="${y(r.pay)}" width="${w}" height="${Math.max(0,y(0)-y(r.pay))}" rx="2" fill="var(--acc)"/><rect x="${x+bw*.12+w+2}" y="${y(r.cost)}" width="${w}" height="${Math.max(0,y(0)-y(r.cost))}" rx="2" fill="var(--mut)" opacity=".45"/><text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mut)">${r.m}</text>`}).join('');
- s+=`<polyline fill="none" stroke="var(--pos)" stroke-width="2.5" points="${rows.map((r,i)=>(pl+i*bw+bw/2)+','+y(r.cum)).join(' ')}"/>`+rows.map((r,i)=>`<circle cx="${pl+i*bw+bw/2}" cy="${y(r.cum)}" r="3.5" fill="var(--pos)"/>`).join('');
+ s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mut)" stroke-opacity=".5"/>`;
+ s+=`<path d="M${b.hi.map((v,i)=>x(i)+','+y(v)).join('L')}L${b.lo.map((v,i)=>x(n-1-i)+','+y(b.lo[n-1-i])).join('L')}Z" fill="var(--acc)" fill-opacity=".16"/>`;
+ if(goalLine)s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(goalLine)}" y2="${y(goalLine)}" stroke="var(--pos)" stroke-width="2" stroke-dasharray="6 5"/>`;
+ s+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${b.md.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+ s+=[1,6,12,18,24].map(m=>`<text x="${x(m-1)}" y="${H-8}" text-anchor="${m===1?'start':m===24?'end':'middle'}" font-size="12" fill="var(--mut)">mês ${m}</text>`).join('');
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
 }
-const chartRO=new ResizeObserver(drawChart);chartRO.observe($('chart'));
+function drawAll(){if(!last)return;fan($('fan1'),last.J.net,last.goal);fan($('fan2'),last.J.cum)}
+const fanRO=new ResizeObserver(drawAll);fanRO.observe($('fan1'));
 
-$('f').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,300)});
+function go(){$('busy').textContent='Calculando 2.000 simulações…';clearTimeout(timer);timer=setTimeout(render,60)}
+$('f').addEventListener('input',()=>{clearTimeout(timer);$('busy').textContent='Calculando…';timer=setTimeout(render,450)});
 $('f').addEventListener('submit',e=>e.preventDefault());
-$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('goal').value=b.dataset.g;render()}});
-$('tm').addEventListener('click',e=>{const r=e.target.closest('tr[data-g]');if(r){$('goal').value=r.dataset.g;render();window.scrollTo({top:0,behavior:'smooth'})}});
-render();
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('goal').value=b.dataset.g;sel=null;go()}});
+const pickGoal=r=>{$('goal').value=r.dataset.g;sel=null;go();window.scrollTo({top:0,behavior:'smooth'})};
+const pickPlan=r=>{sel={id:r.dataset.id,size:+r.dataset.z};go();window.scrollTo({top:0,behavior:'smooth'})};
+$('tm').addEventListener('click',e=>{const r=e.target.closest('tr[data-g]');if(r)pickGoal(r)});
+$('tc').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)pickPlan(r)});
+$('tm').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-g]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickGoal(r)}});
+$('tc').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-id]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickPlan(r)}});
+$('auto').addEventListener('click',()=>{sel=null;go()});
+go();
 }
 </script>
 </body>
